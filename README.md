@@ -32,7 +32,7 @@ rules-repo/
 ### Установка как зависимость (рекомендуется)
 ```bash
 # Локально в проект
-npm i -D @ignatov/dev-rules
+npm i -D @v.ignatov/development-rules
 
 # Применить правила (CLI)
 npx apply-dev-rules telegram-bot .

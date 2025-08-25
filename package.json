@@ -1,5 +1,5 @@
 {
-  "name": "@ignatov/dev-rules",
+  "name": "@v.ignatov/development-rules",
   "version": "0.1.0",
   "private": false,
   "description": "Единые правила разработки и CLI для применения в проектах (Cursor rules)",
