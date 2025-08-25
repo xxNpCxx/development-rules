@@ -12,6 +12,10 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
+# Путь к директории пакета (важно для установки как зависимость)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RULES_ROOT="$SCRIPT_DIR"
+
 # Функция для вывода сообщений
 log() {
     echo -e "${BLUE}[INFO]${NC} $1"
@@ -48,10 +52,11 @@ PROJECT_TYPE=$1
 PROJECT_PATH=$2
 
 # Проверка существования директории с правилами
-if [ ! -d "$PROJECT_TYPE" ]; then
+RULES_DIR="$RULES_ROOT/$PROJECT_TYPE"
+if [ ! -d "$RULES_DIR" ]; then
     error "Директория с правилами для типа '$PROJECT_TYPE' не найдена"
     echo "Доступные типы:"
-    ls -d */ 2>/dev/null | sed 's|/||' || echo "  (нет доступных типов)"
+    ls -d "$RULES_ROOT"/*/ 2>/dev/null | sed 's|.*/||; s|/||' || echo "  (нет доступных типов)"
     exit 1
 fi
 
@@ -82,7 +87,7 @@ fi
 
 # Копирование правил
 log "Копирую правила для типа '$PROJECT_TYPE' в '$PROJECT_PATH/.cursor/rules'"
-cp -r "$PROJECT_TYPE"/* "$PROJECT_PATH/.cursor/rules/"
+cp -r "$RULES_DIR"/* "$PROJECT_PATH/.cursor/rules/"
 
 # Проверка результата
 if [ $? -eq 0 ]; then

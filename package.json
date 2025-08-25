@@ -1,0 +1,42 @@
+{
+  "name": "@ignatov/dev-rules",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Единые правила разработки и CLI для применения в проектах (Cursor rules)",
+  "bin": {
+    "apply-dev-rules": "apply-rules.sh",
+    "init-dev-project": "init-project.sh"
+  },
+  "files": [
+    "apply-rules.sh",
+    "init-project.sh",
+    "telegram-bot/",
+    "web-app/",
+    "mobile-app/",
+    "api-service/",
+    "desktop-app/",
+    "README.md",
+    "DOC.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xxNpCxx/development-rules.git"
+  },
+  "homepage": "https://github.com/xxNpCxx/development-rules#readme",
+  "bugs": {
+    "url": "https://github.com/xxNpCxx/development-rules/issues"
+  },
+  "keywords": [
+    "cursor",
+    "rules",
+    "telegram",
+    "telegraf",
+    "nestjs",
+    "lint",
+    "templates"
+  ],
+  "author": "Vasiliy Ignatov",
+  "license": "MIT"
+}
+
+
