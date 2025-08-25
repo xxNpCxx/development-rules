@@ -1,7 +1,7 @@
 {
   "name": "@ignatov/dev-rules",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
   "description": "Единые правила разработки и CLI для применения в проектах (Cursor rules)",
   "bin": {
     "apply-dev-rules": "apply-rules.sh",
@@ -36,7 +36,10 @@
     "templates"
   ],
   "author": "Vasiliy Ignatov",
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
 }
 
 
