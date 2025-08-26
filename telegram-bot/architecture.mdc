@@ -284,10 +284,13 @@ export class CacheService {
 // ✅ Правильно - webhook настроен
 TelegrafModule.forRoot({
   token: process.env.BOT_TOKEN,
+  // Важно: используем сессии Telegraf
+  middlewares: [session()],
   launchOptions: {
     webhook: {
       domain: process.env.WEBHOOK_URL,
-      hookPath: '/webhook',
+      hookPath: '/webhook'
+      // Не указывать порт — будет конфликт (EADDRINUSE)!
     },
   },
 })
@@ -303,6 +306,13 @@ async checkWebhook() {
   }
 }
 ```
+
+### 3. Обязательные компоненты для webhook
+
+- [ ] WebhookController — обработка маршрута `/webhook`
+- [ ] Корректная конфигурация `TelegrafModule` c `launchOptions.webhook`
+- [ ] Глобальный парсер JSON: в `main.ts` добавить `app.use(json())`
+- [ ] Retry логика для всех вызовов Telegram API (включая `setWebhook`)
 description:
 globs:
 alwaysApply: false

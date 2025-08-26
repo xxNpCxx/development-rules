@@ -14,10 +14,12 @@
 // ✅ Правильно
 TelegrafModule.forRoot({
   token: process.env.BOT_TOKEN,
+  middlewares: [session()],
   launchOptions: {
     webhook: {
       domain: process.env.WEBHOOK_URL,
-      hookPath: '/webhook',
+      hookPath: '/webhook'
+      // Не указывать порт — возможен конфликт (EADDRINUSE)
     },
   },
 })
@@ -33,6 +35,39 @@ async checkWebhook() {
   const webhookInfo = await this.bot.telegram.getWebhookInfo();
   if (webhookInfo.url !== `${process.env.WEBHOOK_URL}/webhook`) {
     await this.bot.telegram.setWebhook(`${process.env.WEBHOOK_URL}/webhook`);
+  }
+}
+```
+
+### 3. Диагностика перед действиями — КРИТИЧЕСКИ ВАЖНО
+
+1) Прочитать логи полностью → 2) Изучить документацию → 3) Понять архитектуру → 4) Спланировать подход → 5) Реализовать за один подход.
+
+```typescript
+// ✅ Системный подход (пример)
+// 1. Изучили документацию nestjs-telegraf
+// 2. Спроектировали архитектуру webhook
+// 3. Реализовали полное решение сразу
+```
+
+### 4. Retry логика для Telegram API (429 Rate Limiting)
+
+```typescript
+// ✅ Умная установка webhook с учетом 429
+async setupWebhook(webhookPath: string) {
+  let retryCount = 0;
+  const maxRetries = 3;
+  while (retryCount < maxRetries) {
+    try {
+      await this.bot.telegram.setWebhook(webhookPath);
+      break;
+    } catch (error: any) {
+      if (error.message?.includes('429')) {
+        const retryAfter = parseInt(error.message.match(/retry after (\d+)/)?.[1] || '5', 10);
+        await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
+      }
+      retryCount++;
+    }
   }
 }
 ```
@@ -342,6 +377,8 @@ async handleMessage(ctx: Context) {
 ## 📋 Чек-лист лучших практик
 
 - [ ] Webhook настроен правильно
+- [ ] Включена retry логика для всех вызовов Bot API
+- [ ] Подробное логирование и debug endpoints добавлены
 - [ ] Клавиатуры разделены и не смешиваются
 - [ ] Текст кнопок не превышает 20 символов
 - [ ] Только один обработчик /start на бота
@@ -373,6 +410,29 @@ async handleMessage(@Ctx() ctx: Context) {
   await processMessage(ctx); // Может упасть
 }
 ```
+
+### 5. Неправильная архитектура webhook
+```typescript
+// ❌ НЕПРАВИЛЬНО — хардкод порта webhook
+launchOptions: {
+  webhook: {
+    domain: process.env.WEBHOOK_URL,
+    hookPath: '/webhook',
+    port: 10000 // Возможен конфликт порта
+  }
+}
+```
+
+## 📚 Полезные ссылки
+
+- [nestjs-telegraf Documentation](https://github.com/botgram/nestjs-telegraf)
+- [Telegram Bot API](https://core.telegram.org/bots/api)
+- [Webhook vs Polling](https://core.telegram.org/bots/webhooks)
+- [Rate Limiting](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this)
+
+## 💡 Главный урок
+
+Не исправляйте ошибки по одной — сначала поймите контекст, спланируйте системное решение и примените его целиком. Это экономит время и снижает риски регрессий.
 
 ### 3. Хардкод значений
 ```typescript

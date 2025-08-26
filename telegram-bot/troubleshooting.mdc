@@ -1,0 +1,103 @@
+# 🚑 Диагностика и устранение проблем Telegram бота (NestJS)
+
+## ⚠️ Критические симптомы и быстрые проверки
+
+- 404 на `/webhook`
+  - [ ] Проверить `launchOptions.webhook.hookPath` и домен
+  - [ ] Наличие `WebhookController` и маршрута `/webhook`
+  - [ ] Подключен `app.use(json())` в `main.ts`
+  - [ ] Прокси/ингресс пробрасывает POST на `/webhook`
+
+- EADDRINUSE (конфликт порта)
+  - [ ] Не указывать порт в `webhook` конфиге Telegraf
+  - [ ] Убедиться, что приложение слушает один порт (Nest)
+
+- 429 Too Many Requests
+  - [ ] Добавить retry c backoff для всех вызовов Bot API
+  - [ ] Учитывать `retry_after` при установке webhook
+
+## ✅ Рекомендуемая конфигурация webhook
+
+```typescript
+TelegrafModule.forRoot({
+  token: process.env.BOT_TOKEN,
+  middlewares: [session()],
+  launchOptions: {
+    webhook: {
+      domain: process.env.WEBHOOK_URL,
+      hookPath: '/webhook'
+    }
+  }
+})
+```
+
+## 🧪 Debug endpoints
+
+```typescript
+@Controller('debug')
+export class DebugController {
+  constructor(private readonly bot: Telegraf) {}
+
+  @Get()
+  async debugInfo() {
+    return {
+      webhook: await this.bot.telegram.getWebhookInfo(),
+      bot: await this.bot.telegram.getMe(),
+      env: {
+        PORT: process.env.PORT,
+        WEBHOOK_URL: process.env.WEBHOOK_URL,
+        NODE_ENV: process.env.NODE_ENV
+      }
+    };
+  }
+}
+```
+
+## 🔁 Пример retry логики (429)
+
+```typescript
+async setupWebhook(webhookPath: string) {
+  let retryCount = 0;
+  const maxRetries = 3;
+  while (retryCount < maxRetries) {
+    try {
+      await this.bot.telegram.setWebhook(webhookPath);
+      break;
+    } catch (error: any) {
+      if (error.message?.includes('429')) {
+        const retryAfter = parseInt(error.message.match(/retry after (\d+)/)?.[1] || '5', 10);
+        await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
+      }
+      retryCount++;
+    }
+  }
+}
+```
+
+## 🚫 Антипаттерны
+
+```typescript
+// ❌ Указывать порт в webhook-конфиге (провоцирует EADDRINUSE)
+launchOptions: { webhook: { domain, hookPath, port: 10000 } }
+
+// ❌ Игнорировать статус webhook и 429
+await this.bot.telegram.setWebhook(webhookPath);
+
+// ❌ Исправлять проблемы по одной без понимания архитектуры
+```
+
+## 📋 Чек-лист расследования
+
+- [ ] Изучены логи полностью
+- [ ] Проверена документация `nestjs-telegraf`
+- [ ] Понимание webhook vs polling закреплено
+- [ ] Составлен план исправлений
+- [ ] Реализовано системное решение
+
+## 📚 Ссылки
+
+- [nestjs-telegraf Documentation](https://github.com/botgram/nestjs-telegraf)
+- [Telegram Bot API](https://core.telegram.org/bots/api)
+- [Webhook vs Polling](https://core.telegram.org/bots/webhooks)
+- [Rate Limiting](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this)
+
